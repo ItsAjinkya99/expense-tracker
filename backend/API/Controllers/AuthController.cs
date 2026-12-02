@@ -1,5 +1,7 @@
-﻿using Application.Features.Users;
+﻿using API.Contracts;
+using Application.Features.Users;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace API.Controllers
@@ -19,14 +21,15 @@ namespace API.Controllers
         public async Task<IActionResult> Login([FromBody] LoginCommand command)
         {
             var token = await _sender.Send(command);
-            return Ok(new { Token = token });
+            return Ok(new LoginResponse(token));
         }
 
         [HttpPost("register")]
+        [AllowAnonymous]
         public async Task<IActionResult> Register([FromBody] CreateUserCommand command)
         {
-            await _sender.Send(command);
-            return Ok();
+            var userId = await _sender.Send(command);
+            return Created("/api/me", new CreateResourceResponse(userId));
         }
     }
 }

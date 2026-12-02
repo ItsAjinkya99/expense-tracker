@@ -1,28 +1,38 @@
-﻿using Application.Interfaces;
+using Application.Exceptions;
+using Application.Interfaces;
 using Domain.Repositories;
 using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
-namespace Application.Features.Users
+namespace Application.Features.Users;
+
+public record LoginCommand(string Email, string Password) : IRequest<string>;   
+
+
+public class LoginCommandHandler : IRequestHandler<LoginCommand, string>
 {
-    public record LoginCommand(string Email, string Password) : IRequest<string>;
+    private readonly IUserRepository _userRepository;
+    private readonly IJwtProvider _jwtProvider;
 
-    public class LoginCommandHandler(IUserRepository userRepository, IJwtProvider jwtProvider) : IRequestHandler<LoginCommand, string>
+    public LoginCommandHandler(IUserRepository userRepository, IJwtProvider jwtProvider)
     {
-        private readonly IUserRepository _userRepository = userRepository;
-       
-        private readonly IJwtProvider _jwtProvider = jwtProvider;
-       
-        public async Task<string> Handle(LoginCommand request, CancellationToken cancellationToken)
+        _userRepository = userRepository;
+        _jwtProvider = jwtProvider;
+    }
+
+    public async Task<string> Handle(LoginCommand request, CancellationToken cancellationToken)
+    {
+        // 1. Find the user
+        var user = await _userRepository.GetByEmailAsync(request.Email);
+        
+        // 2. Verify the password using Bcrypt
+        if (user is null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
         {
-            var user = await _userRepository.GetByEmailAsync(request.Email, cancellationToken);
-            if (user == null || !BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
+            throw new CustomValidationException(new[]
             {
-                throw new UnauthorizedAccessException("Invalid email or password.");
-            }
-            return _jwtProvider.Generate(user);
+                new FluentValidation.Results.ValidationFailure("Credentials", "Invalid email or password.")
+            });
         }
+
+        return _jwtProvider.Generate(user);
     }
 }

@@ -1,4 +1,6 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth-guard';
+import { loginGuard } from './core/guards/login-gaurd';
 
 export const routes: Routes = [
     {
@@ -9,7 +11,7 @@ export const routes: Routes = [
     {
         path: 'login',
         loadComponent: () => import('./features/users/components/login').then(c => c.Login),
-        canActivate: [() => import('./core/guards/login-gaurd').then(c => c.loginGuard)]
+        canActivate: [loginGuard]
     },
     {
         path: 'signup',
@@ -18,34 +20,34 @@ export const routes: Routes = [
     {
         path: 'dashboard',
         loadComponent: () => import('./features/dashboard/dashboard').then(c => c.Dashboard),
-        canActivate: [() => import('./core/guards/auth-guard').then(c => c.authGuard)]
+        canActivate: [authGuard]
     },
     {
         path: 'expenses',
         loadComponent: () => import('./features/expenses/components/expense').then(c => c.Expense),
-        canActivate: [() => import('./core/guards/auth-guard').then(c => c.authGuard)]
+        canActivate: [authGuard]
     },
     {
         path: 'profile',
         loadComponent: () => import('./features/users/components/user').then(c => c.User),
-        canActivate: [() => import('./core/guards/auth-guard').then(c => c.authGuard)]
+        canActivate: [authGuard]
 
     },
     {
         path: 'income',
         loadComponent: () => import('./features/incomes/components/income').then(c => c.Income),
-        canActivate: [() => import('./core/guards/auth-guard').then(c => c.authGuard)]
+        canActivate: [authGuard]
 
     },
     {
         path: 'budgets',
         loadComponent: () => import('./features/budgets/components/budget').then(c => c.Budget),
-        canActivate: [() => import('./core/guards/auth-guard').then(c => c.authGuard)]
+        canActivate: [authGuard]
     },
     {
         path: 'categories',
         loadComponent: () => import('./features/categories/components/category').then(c => c.Category),
-        canActivate: [() => import('./core/guards/auth-guard').then(c => c.authGuard)]
+        canActivate: [authGuard]
     },
     {
         path:'**',

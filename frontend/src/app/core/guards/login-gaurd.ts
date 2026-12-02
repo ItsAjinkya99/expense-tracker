@@ -1,5 +1,10 @@
-import { CanActivateFn } from "@angular/router";
+import { inject } from "@angular/core";
+import { CanActivateFn, Router } from "@angular/router";
+import { AuthService } from "@src/app/features/users/services/auth.service";
 
 export const loginGuard: CanActivateFn = () => {
-  return true;
+  const authService: AuthService = inject(AuthService);
+  const router: Router = inject(Router);
+
+  return authService.isAuthenticated() ? router.createUrlTree(['/dashboard']) : true;
 }

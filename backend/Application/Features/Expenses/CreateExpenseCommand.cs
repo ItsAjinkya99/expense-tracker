@@ -14,31 +14,44 @@ public record CreateExpenseCommand(
     Guid CategoryId,
     DateTime ExpenseDateUtc) : IRequest<Guid>;
 
-internal class CreateExpenseCommandHandler(IExpenseRepository expenseRepository) : IRequestHandler<CreateExpenseCommand, Guid>
+internal class CreateExpenseCommandHandler(IExpenseRepository expenseRepository)
+    : IRequestHandler<CreateExpenseCommand, Guid>
 {
-    private readonly IExpenseRepository _expenseRepository = expenseRepository;
-
     public async Task<Guid> Handle(CreateExpenseCommand request, CancellationToken cancellationToken)
     {
         var moneyAmount = Money.Create(request.Amount, request.Currency);
         var expense = Expense.Create(request.UserId, request.Title, moneyAmount, request.CategoryId,
             request.ExpenseDateUtc);
 
-        await _expenseRepository.AddAsync(expense, cancellationToken);
+        await expenseRepository.AddAsync(expense, cancellationToken);
         return expense.Id;
     }
 }
+
 
 public class CreateExpenseCommandValidator : AbstractValidator<CreateExpenseCommand>
 {
     public CreateExpenseCommandValidator()
     {
-        RuleFor(x => x.Title).NotEmpty().WithMessage("Title is required.").MaximumLength(200)
-            .WithMessage("Title must not exceed 200 characters.");
-        RuleFor(x => x.Amount).GreaterThan(0).WithMessage("Amount must be greater than 0.");
-        RuleFor(x => x.Currency).NotEmpty().WithMessage("Currency is required.");
-        RuleFor(x => x.CategoryId).NotEmpty().WithMessage("CategoryId is required.");
-        RuleFor(x => x.ExpenseDateUtc).LessThanOrEqualTo(DateTime.UtcNow)
-            .WithMessage("Expense date cannot be in the future.");
+        RuleFor(v => v.UserId)
+            .NotEmpty().WithMessage("User ID is required.");
+
+        RuleFor(v => v.Title)
+            .NotEmpty().WithMessage("Title is required.")
+            .MaximumLength(100).WithMessage("Title must not exceed 100 characters.");
+
+        RuleFor(v => v.Amount)
+            .GreaterThan(0).WithMessage("Expense amount must be strictly greater than zero.");
+
+        RuleFor(v => v.Currency)
+            .NotEmpty().WithMessage("Currency is required.")
+            .Length(3).WithMessage("Currency must be exactly 3 characters long (e.g., USD, EUR, INR).");
+
+        RuleFor(v => v.CategoryId)
+            .NotEmpty().WithMessage("Category ID is required.");
+
+        RuleFor(v => v.ExpenseDateUtc)
+            .NotEmpty().WithMessage("Expense Date is required.")
+            .LessThanOrEqualTo(DateTime.UtcNow).WithMessage("Expense date cannot be in the future.");
     }
 }

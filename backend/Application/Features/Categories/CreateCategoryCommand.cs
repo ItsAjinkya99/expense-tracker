@@ -5,26 +5,33 @@ using MediatR;
 
 namespace Application.Features.Categories;
 
-public record CreateCategoryCommand(Guid userId, string Name, string HexColor): IRequest<Guid>;
+public record CreateCategoryCommand(Guid UserId, string Name, string HexColor) : IRequest<Guid>;
 
-internal class CreateCategoryCommandHandler(ICategoryRepository categoryRepository) : IRequestHandler<CreateCategoryCommand, Guid>
+internal class CreateCategoryCommandHandler(ICategoryRepository categoryRepository)
+    : IRequestHandler<CreateCategoryCommand, Guid>
 {
-    private readonly ICategoryRepository _categoryRepository = categoryRepository;
-
     public async Task<Guid> Handle(CreateCategoryCommand request, CancellationToken cancellationToken)
     {
-        var category = Category.Create(request.userId, request.Name, request.HexColor);
+        var category = Category.Create(request.UserId, request.Name, request.HexColor);
 
-        await _categoryRepository.AddAsync(category, cancellationToken);
+        await categoryRepository.AddAsync(category, cancellationToken);
         return category.Id;
     }
 }
+
 
 public class CreateCategoryCommandValidator : AbstractValidator<CreateCategoryCommand>
 {
     public CreateCategoryCommandValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().WithMessage("Category Name is required.").MaximumLength(100).WithMessage("Name must not exceed 100 characters.");
-        RuleFor(x => x.HexColor).NotEmpty().WithMessage("HexColor is required.").Matches("^#[0-9A-Fa-f]{6}$").WithMessage("HexColor must be a valid hexadecimal color code.");
+        RuleFor(v => v.UserId).NotEmpty().WithMessage("UserId is required.");
+        
+        RuleFor(v => v.Name)
+            .NotEmpty().WithMessage("Category Name is required.")
+            .MaximumLength(100).WithMessage("Category Name must not exceed 100 characters.");
+        
+        RuleFor(v => v.HexColor)
+            .NotEmpty().WithMessage("HexColor is required.")
+            .Matches("^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$").WithMessage("HexColor must be a valid hex color code. #FFF or #FFFFFF");
     }
 }
