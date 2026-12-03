@@ -4,7 +4,9 @@
 @import 'tailwindcss/utilities.css';
 
 @import "@spartan-ng/brain/hlm-tailwind-preset.css";
+@source "../libs/ui";
 /* You can add global styles to this file, and also import other style files */
+
 
 :root {
 color-scheme: light;
