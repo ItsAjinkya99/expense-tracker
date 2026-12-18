@@ -17,13 +17,22 @@ export class AuthService {
         const token = this.tokenSignal();
         return !!token && !this.isTokenExpired(token);
     });
-    
+
     private isTokenExpired(token: string): boolean {
         const payload = this.decodeToken(token);
         const exp = payload?.['exp'];
 
         return typeof exp !== 'number' || !Number.isFinite(exp) || Date.now() >= exp * 1000;
     }
+
+    readonly currentUser = computed(() => {
+        const token = this.tokenSignal();
+        if (!token || this.isTokenExpired(token)) {
+            return null;
+        }
+
+        return this.currentUserSignal() ?? this.readUserFromToken(token);
+    });
 
     constructor() {
         /* localStorage.setItem('tokenKey', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJkMjIyN2NmYi0xOGE4LTQwYjAtOThhYi1hOTNhN2M4OTExNWIiLCJlbWFpbCI6ImFqaW5reWFAYWJjLmNvbSIsImV4cCI6MTc5NjIyNzQ5OSwiaXNzIjoiRXhwZW5zZVRyYWNrZXJBUEkiLCJhdWQiOiJFeHBlbnNlVHJhY2tlclVzZXJzIn0.zIsNCsnrkp1HV41J0LSTlgPQVIXGc7BVaEFEFXLLUIY'); */
@@ -89,7 +98,7 @@ export class AuthService {
     async updateCurrentUser(user: UpdateCurrentUserRequest): Promise<UserResponse | null> {
         await firstValueFrom(this.http.put<void>(`${environment.serverUrl}/me`, user));
         return this.loadCurrentUser(); // Refresh the current user data after update
-        
+
     }
 
     async deleteCurrentUser(): Promise<void> {
@@ -110,49 +119,63 @@ export class AuthService {
         this.router.navigateByUrl('/login');
     }
 
-    
-  private readClaim(payload: Record<string, unknown>, keys: string[]): string | null {
-    for (const key of keys) {
-      const value = payload[key];
-      if (typeof value === 'string' && value.trim()) {
-        return value;
-      }
+
+    private readClaim(payload: Record<string, unknown>, keys: string[]): string | null {
+        for (const key of keys) {
+            const value = payload[key];
+            if (typeof value === 'string' && value.trim()) {
+                return value;
+            }
+        }
+
+        return null;
     }
 
-    return null;
-  }
+    private readUserFromToken(token: string): UserResponse | null {
+        const payload = this.decodeToken(token);
+        if (!payload) {
+            return null;
+        }
 
-  private readUserFromToken(token: string): UserResponse | null {
-    const payload = this.decodeToken(token);
-    if (!payload) {
-      return null;
+        const id = this.readClaim(payload, [
+            'sub',
+            'nameid',
+            'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier',
+        ]);
+        const email = this.readClaim(payload, [
+            'email',
+            'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress',
+        ]);
+        const fullName = this.readClaim(payload, [
+            'name',
+            'unique_name',
+            'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name',
+        ]);
+
+        if (!id) {
+            return null;
+        }
+
+        return {
+            id,
+            email: email ?? 'signed-in-user@local',
+            fullName: fullName ?? email ?? 'Expense Pro',
+        };
     }
 
-    const id = this.readClaim(payload, [
-      'sub',
-      'nameid',
-      'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/nameidentifier',
-    ]);
-    const email = this.readClaim(payload, [
-      'email',
-      'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress',
-    ]);
-    const fullName = this.readClaim(payload, [
-      'name',
-      'unique_name',
-      'http://schemas.xmlsoap.org/ws/2005/05/identity/claims/name',
-    ]);
+    validToken(): string | null {
+        const token = this.tokenSignal();
+        if (!token) {
+            return null;
+        }
 
-    if (!id) {
-      return null;
+        if (this.isTokenExpired(token)) {
+            this.clearToken();
+            return null;
+        }
+
+        return token;
     }
-
-    return {
-      id,
-      email: email ?? 'signed-in-user@local',
-      fullName: fullName ?? email ?? 'Expense Pro',
-    };
-  }
 
 
 }
